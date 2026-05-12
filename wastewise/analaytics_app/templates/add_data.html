@@ -1,539 +1,679 @@
 {% extends 'base.html' %}
+{% load static %}
 
 {% block content %}
 
-<style>
-  :root {
-    --green-900: #1b4332;
-    --green-700: #2d6a4f;
-    --green-500: #40916c;
-    --green-300: #74c69d;
-    --green-100: #d8f3dc;
-    --accent:    #52b788;
-    --surface:   #ffffff;
-    --surface-2: #f8fdf9;
-    --border:    #cde9d7;
-    --text:      #1a2e22;
-    --text-muted:#5a7a65;
-    --radius:    12px;
-    --shadow:    0 2px 12px rgba(27,67,50,.08);
-  }
-
-  .page-header {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 28px;
-  }
-  .page-header .icon {
-    width: 44px; height: 44px;
-    background: var(--green-100);
-    border-radius: 10px;
-    display: grid; place-items: center;
-    font-size: 20px;
-  }
-  .page-header h2 {
-    font-size: 1.6rem;
-    font-weight: 700;
-    color: var(--green-900);
-    margin: 0;
-  }
-  .page-header p {
-    color: var(--text-muted);
-    margin: 2px 0 0;
-    font-size: .9rem;
-  }
-
-  /* ── TABS ── */
-  .tab-nav {
-    display: flex;
-    gap: 6px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 6px;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
-  }
-  .tab-btn {
-    flex: 1;
-    min-width: 120px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 8px;
-    padding: 10px 16px;
-    border-radius: 8px;
-    border: none;
-    background: transparent;
-    color: var(--text-muted);
-    font-size: .9rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: all .2s;
-  }
-  .tab-btn:hover { background: var(--green-100); color: var(--green-700); }
-  .tab-btn.active {
-    background: var(--green-700);
-    color: #fff;
-    box-shadow: 0 2px 8px rgba(45,106,79,.3);
-  }
-  .tab-btn .dot {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: currentColor;
-    opacity: .6;
-  }
-
-  /* ── PANE ── */
-  .tab-pane { display: none; }
-  .tab-pane.active { display: block; animation: fadeIn .25s ease; }
-  @keyframes fadeIn { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-
-  /* ── CARD ── */
-  .form-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    padding: 28px;
-    margin-bottom: 24px;
-    box-shadow: var(--shadow);
-  }
-  .form-card h4 {
-    color: var(--green-900);
-    font-weight: 700;
-    font-size: 1.1rem;
-    margin: 0 0 20px;
-    padding-bottom: 14px;
-    border-bottom: 1px solid var(--border);
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .form-card h4 span { font-size: 1.15rem; }
-
-  /* ── FORM FIELDS ── */
-  .form-card p { margin-bottom: 16px; }
-  .form-card label {
-    display: block;
-    font-size: .825rem;
-    font-weight: 600;
-    color: var(--text-muted);
-    text-transform: uppercase;
-    letter-spacing: .04em;
-    margin-bottom: 6px;
-  }
-  .form-card input,
-  .form-card select,
-  .form-card textarea {
-    width: 100%;
-    padding: 10px 14px;
-    border: 1.5px solid var(--border);
-    border-radius: 8px;
-    font-size: .95rem;
-    color: var(--text);
-    background: var(--surface-2);
-    transition: border-color .2s, box-shadow .2s;
-    outline: none;
-  }
-  .form-card input:focus,
-  .form-card select:focus,
-  .form-card textarea:focus {
-    border-color: var(--accent);
-    box-shadow: 0 0 0 3px rgba(82,183,136,.15);
-    background: #fff;
-  }
-
-  /* ── BUTTONS ── */
-  .btn-save {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 10px 22px;
-    border-radius: 8px;
-    border: none;
-    font-size: .95rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: all .2s;
-  }
-  .btn-save:hover { filter: brightness(1.1); transform: translateY(-1px); }
-  .btn-barangay   { background: var(--green-700); color: #fff; }
-  .btn-waste      { background: #2e7d32; color: #fff; }
-  .btn-collection { background: #e65100; color: #fff; }
-  .btn-landfill   { background: #37474f; color: #fff; }
-
-  /* ── TABLE ── */
-  .data-table-wrap {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-    overflow: hidden;
-    box-shadow: var(--shadow);
-  }
-  .data-table-wrap .table-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 16px 20px;
-    border-bottom: 1px solid var(--border);
-  }
-  .data-table-wrap .table-header h5 {
-    margin: 0;
-    font-weight: 700;
-    color: var(--green-900);
-    font-size: .95rem;
-  }
-  .record-count {
-    background: var(--green-100);
-    color: var(--green-700);
-    font-size: .78rem;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: 20px;
-  }
-  table { width: 100%; border-collapse: collapse; }
-  thead tr { background: var(--surface-2); }
-  th {
-    padding: 12px 16px;
-    text-align: left;
-    font-size: .78rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: .06em;
-    color: var(--text-muted);
-  }
-  td {
-    padding: 12px 16px;
-    font-size: .9rem;
-    color: var(--text);
-    border-top: 1px solid var(--border);
-  }
-  tr:hover td { background: var(--surface-2); }
-
-  .badge {
-    display: inline-block;
-    padding: 3px 10px;
-    border-radius: 20px;
-    font-size: .78rem;
-    font-weight: 600;
-    text-transform: capitalize;
-  }
-  .badge-active   { background: #d8f3dc; color: #1b4332; }
-  .badge-inactive { background: #fce4ec; color: #880e4f; }
-  .badge-bio      { background: #e8f5e9; color: #2e7d32; }
-  .badge-non      { background: #fff3e0; color: #e65100; }
-  .badge-rec      { background: #e3f2fd; color: #1565c0; }
-  .badge-haz      { background: #fce4ec; color: #c62828; }
-
-  .empty-state {
-    text-align: center;
-    padding: 48px 24px;
-    color: var(--text-muted);
-    font-size: .9rem;
-  }
-  .empty-state .icon { font-size: 2.5rem; margin-bottom: 8px; }
-</style>
+<link rel="stylesheet"
+      href="{% static 'css/add_data.css' %}">
 
 <div class="page-header">
+
   <div class="icon">📦</div>
+
   <div>
     <h2>Add Data</h2>
-    <p>Manage barangays, waste types, collection records, and landfills</p>
+    <p>
+      Manage barangays, waste types,
+      collection records, and landfills
+    </p>
   </div>
+
 </div>
 
-<!-- ── TABS ── -->
-<div class="tab-nav" role="tablist">
-  <button class="tab-btn active" data-tab="barangay" role="tab">
-    <span>🏘️</span> Barangays
+
+<!-- ===================================================== -->
+<!-- TABS -->
+<!-- ===================================================== -->
+
+<div class="tab-nav">
+
+  <button class="tab-btn active"
+          data-tab="barangay">
+    🏘️ Barangays
   </button>
-  <button class="tab-btn" data-tab="waste_type" role="tab">
-    <span>♻️</span> Waste Types
+
+  <button class="tab-btn"
+          data-tab="waste_type">
+    ♻️ Waste Types
   </button>
-  <button class="tab-btn" data-tab="collection" role="tab">
-    <span>🗑️</span> Collections
+
+  <button class="tab-btn"
+          data-tab="collection">
+    🗑️ Collections
   </button>
-  <button class="tab-btn" data-tab="landfill" role="tab">
-    <span>🏗️</span> Landfills
+
+  <button class="tab-btn"
+          data-tab="landfill">
+    🏗️ Landfills
   </button>
+
 </div>
 
-<!-- ══════════════════════════════════════════ -->
-<!--  BARANGAY                                  -->
-<!-- ══════════════════════════════════════════ -->
-<div class="tab-pane active" id="pane-barangay">
 
+<!-- ===================================================== -->
+<!-- BARANGAY -->
+<!-- ===================================================== -->
+
+<div class="tab-pane active"
+     id="pane-barangay">
+
+  <!-- FORM -->
   <div class="form-card">
-    <h4><span>🏘️</span> Add Barangay</h4>
-    <form method="POST" novalidate>
+
+    <h4>🏘️ Add Barangay</h4>
+
+    <form method="POST">
+
       {% csrf_token %}
-      <input type="hidden" name="form_type" value="barangay">
+
+      <input type="hidden"
+             name="form_type"
+             value="barangay">
+
       {{ barangay_form.as_p }}
-      <button type="submit" class="btn-save btn-barangay">
+
+      <button type="submit"
+              class="btn-save btn-barangay">
+
         ✓ Save Barangay
+
       </button>
+
     </form>
+
   </div>
 
+
+  <!-- TABLE -->
   <div class="data-table-wrap">
+
     <div class="table-header">
+
       <h5>Registered Barangays</h5>
-      <span class="record-count">{{ barangays|length }} records</span>
+
+      <span class="record-count">
+        {{ barangays|length }} records
+      </span>
+
     </div>
+
     {% if barangays %}
+
     <table>
+
       <thead>
+
         <tr>
+
           <th>#</th>
           <th>Barangay Name</th>
           <th>Population</th>
-          <th>Area (km²)</th>
+          <th>Area</th>
           <th>Status</th>
+          <th>Actions</th>
+
         </tr>
+
       </thead>
+
       <tbody>
+
         {% for b in barangays %}
+
         <tr>
-          <td style="color:var(--text-muted)">{{ forloop.counter }}</td>
-          <td><strong>{{ b.barangay_name }}</strong></td>
-          <td>{{ b.population|default:"—" }}</td>
-          <td>{{ b.area_size|default:"—" }}</td>
+
+          <td>{{ forloop.counter }}</td>
+
           <td>
-            {% if b.status == 'active' %}
-              <span class="badge badge-active">✓ Active</span>
-            {% else %}
-              <span class="badge badge-inactive">✗ Inactive</span>
-            {% endif %}
+            <strong>{{ b.barangay_name }}</strong>
           </td>
+
+          <td>{{ b.population }}</td>
+
+          <td>{{ b.area_size }}</td>
+
+          <td>
+
+            {% if b.status == 'active' %}
+
+            <span class="badge badge-active">
+              Active
+            </span>
+
+            {% else %}
+
+            <span class="badge badge-inactive">
+              Inactive
+            </span>
+
+            {% endif %}
+
+          </td>
+
+          <td>
+
+            <div class="action-buttons">
+
+              <a href="{% url 'edit_barangay' b.id %}"
+                 class="btn-action btn-edit">
+
+                Edit
+
+              </a>
+
+              <a href="{% url 'delete_barangay' b.id %}"
+                 class="btn-action btn-delete"
+                 onclick="return confirm('Delete this barangay?')">
+
+                Delete
+
+              </a>
+
+            </div>
+
+          </td>
+
         </tr>
+
         {% endfor %}
+
       </tbody>
+
     </table>
+
     {% else %}
+
     <div class="empty-state">
+
       <div class="icon">🏘️</div>
+
       No barangays added yet.
+
     </div>
+
     {% endif %}
+
   </div>
 
 </div>
 
-<!-- ══════════════════════════════════════════ -->
-<!--  WASTE TYPE                                -->
-<!-- ══════════════════════════════════════════ -->
-<div class="tab-pane" id="pane-waste_type">
+
+
+<!-- ===================================================== -->
+<!-- WASTE TYPE -->
+<!-- ===================================================== -->
+
+<div class="tab-pane"
+     id="pane-waste_type">
 
   <div class="form-card">
-    <h4><span>♻️</span> Add Waste Type</h4>
-    <form method="POST" novalidate>
+
+    <h4>♻️ Add Waste Type</h4>
+
+    <form method="POST">
+
       {% csrf_token %}
-      <input type="hidden" name="form_type" value="waste_type">
+
+      <input type="hidden"
+             name="form_type"
+             value="waste_type">
+
       {{ waste_type_form.as_p }}
-      <button type="submit" class="btn-save btn-waste">
+
+      <button type="submit"
+              class="btn-save btn-waste">
+
         ✓ Save Waste Type
+
       </button>
+
     </form>
+
   </div>
 
+
   <div class="data-table-wrap">
+
     <div class="table-header">
+
       <h5>Waste Types</h5>
-      <span class="record-count">{{ waste_types|length }} records</span>
+
+      <span class="record-count">
+        {{ waste_types|length }} records
+      </span>
+
     </div>
+
     {% if waste_types %}
+
     <table>
+
       <thead>
+
         <tr>
+
           <th>#</th>
           <th>Waste Name</th>
           <th>Category</th>
+          <th>Actions</th>
+
         </tr>
+
       </thead>
+
       <tbody>
+
         {% for wt in waste_types %}
+
         <tr>
-          <td style="color:var(--text-muted)">{{ forloop.counter }}</td>
-          <td><strong>{{ wt.waste_name }}</strong></td>
+
+          <td>{{ forloop.counter }}</td>
+
           <td>
-            {% if wt.category == 'biodegradable' %}
-              <span class="badge badge-bio">Biodegradable</span>
-            {% elif wt.category == 'non_biodegradable' %}
-              <span class="badge badge-non">Non-Biodegradable</span>
-            {% elif wt.category == 'recyclable' %}
-              <span class="badge badge-rec">Recyclable</span>
-            {% elif wt.category == 'hazardous' %}
-              <span class="badge badge-haz">⚠ Hazardous</span>
-            {% else %}
-              {{ wt.get_category_display }}
-            {% endif %}
+            <strong>{{ wt.waste_name }}</strong>
           </td>
+
+          <td>{{ wt.category }}</td>
+
+          <td>
+
+            <div class="action-buttons">
+
+              <a href="{% url 'edit_waste_type' wt.id %}"
+                 class="btn-action btn-edit">
+
+                Edit
+
+              </a>
+
+              <a href="{% url 'delete_waste_type' wt.id %}"
+                 class="btn-action btn-delete"
+                 onclick="return confirm('Delete this waste type?')">
+
+                Delete
+
+              </a>
+
+            </div>
+
+          </td>
+
         </tr>
+
         {% endfor %}
+
       </tbody>
+
     </table>
+
     {% else %}
+
     <div class="empty-state">
+
       <div class="icon">♻️</div>
+
       No waste types added yet.
+
     </div>
+
     {% endif %}
+
   </div>
 
 </div>
 
-<!-- ══════════════════════════════════════════ -->
-<!--  COLLECTION                                -->
-<!-- ══════════════════════════════════════════ -->
-<div class="tab-pane" id="pane-collection">
 
+
+<!-- ===================================================== -->
+<!-- COLLECTION -->
+<!-- ===================================================== -->
+
+<div class="tab-pane"
+     id="pane-collection">
+
+  <!-- IMPORT -->
   <div class="form-card">
-    <h4><span>🗑️</span> Add Collection Record</h4>
-    <form method="POST" novalidate>
+
+    <h4>📥 Import Excel File</h4>
+
+    <form method="POST" enctype="multipart/form-data">
+
       {% csrf_token %}
-      <input type="hidden" name="form_type" value="collection">
-      {{ collection_form.as_p }}
+
+      <input type="hidden" name="form_type" value="excel_import">
+
+      <input type="file" name="excel_file" required>
+
       <button type="submit" class="btn-save btn-collection">
-        ✓ Save Collection
+        Import Excel
       </button>
+
     </form>
+
   </div>
 
+
+  <!-- COLLECTION FORM -->
+  <div class="form-card">
+
+    <h4>🗑️ Add Collection Record</h4>
+
+    <form method="POST">
+
+      {% csrf_token %}
+
+      <input type="hidden"
+             name="form_type"
+             value="collection">
+
+      {{ collection_form.as_p }}
+
+      <button type="submit"
+              class="btn-save btn-collection">
+
+        ✓ Save Collection
+
+      </button>
+
+    </form>
+
+  </div>
+
+
+  <!-- TABLE -->
   <div class="data-table-wrap">
+
     <div class="table-header">
-      <h5>Recent Collections</h5>
-      <span class="record-count">{{ collections|length }} records</span>
+
+      <h5>Collection Records</h5>
+
+      <span class="record-count">
+        {{ collections|length }} records
+      </span>
+
     </div>
+
     {% if collections %}
+
     <table>
+
       <thead>
+
         <tr>
+
           <th>Date</th>
           <th>Barangay</th>
           <th>Waste Type</th>
           <th>Volume</th>
           <th>Weather</th>
+          <th>Actions</th>
+
         </tr>
+
       </thead>
+
       <tbody>
+
         {% for c in collections %}
+
         <tr>
+
           <td>{{ c.collection_date }}</td>
+
           <td>{{ c.barangay }}</td>
+
           <td>{{ c.waste_type }}</td>
-          <td><strong>{{ c.waste_volume }} {{ c.unit }}</strong></td>
+
           <td>
-            {% if c.weather_condition == 'sunny' %}☀️ Sunny
-            {% elif c.weather_condition == 'rainy' %}🌧️ Rainy
-            {% elif c.weather_condition == 'cloudy' %}☁️ Cloudy
-            {% else %}—{% endif %}
+            <strong>
+              {{ c.waste_volume }} {{ c.unit }}
+            </strong>
           </td>
+
+          <td>{{ c.weather_condition }}</td>
+
+          <td>
+
+            <div class="action-buttons">
+
+              <a href="{% url 'edit_collection' c.id %}"
+                 class="btn-action btn-edit">
+
+                Edit
+
+              </a>
+
+              <a href="{% url 'delete_collection' c.id %}"
+                 class="btn-action btn-delete"
+                 onclick="return confirm('Delete this collection record?')">
+
+                Delete
+
+              </a>
+
+            </div>
+
+          </td>
+
         </tr>
+
         {% endfor %}
+
       </tbody>
+
     </table>
+
     {% else %}
+
     <div class="empty-state">
+
       <div class="icon">🗑️</div>
+
       No collection records yet.
+
     </div>
+
     {% endif %}
+
   </div>
 
 </div>
 
-<!-- ══════════════════════════════════════════ -->
-<!--  LANDFILL                                  -->
-<!-- ══════════════════════════════════════════ -->
-<div class="tab-pane" id="pane-landfill">
+
+
+<!-- ===================================================== -->
+<!-- LANDFILL -->
+<!-- ===================================================== -->
+
+<div class="tab-pane"
+     id="pane-landfill">
 
   <div class="form-card">
-    <h4><span>🏗️</span> Add Landfill</h4>
-    <form method="POST" novalidate>
+
+    <h4>🏗️ Add Landfill</h4>
+
+    <form method="POST">
+
       {% csrf_token %}
-      <input type="hidden" name="form_type" value="landfill">
+
+      <input type="hidden"
+             name="form_type"
+             value="landfill">
+
       {{ landfill_form.as_p }}
-      <button type="submit" class="btn-save btn-landfill">
+
+      <button type="submit"
+              class="btn-save btn-landfill">
+
         ✓ Save Landfill
+
       </button>
+
     </form>
+
   </div>
 
+
   <div class="data-table-wrap">
+
     <div class="table-header">
+
       <h5>Landfill Sites</h5>
-      <span class="record-count">{{ landfills|length }} records</span>
+
+      <span class="record-count">
+        {{ landfills|length }} records
+      </span>
+
     </div>
+
     {% if landfills %}
+
     <table>
+
       <thead>
+
         <tr>
+
           <th>Name</th>
           <th>Total Capacity</th>
           <th>Current Usage</th>
           <th>Remaining</th>
           <th>Usage %</th>
+          <th>Actions</th>
+
         </tr>
+
       </thead>
+
       <tbody>
+
         {% for lf in landfills %}
+
         <tr>
-          <td><strong>{{ lf.landfill_name }}</strong></td>
-          <td>{{ lf.total_capacity }} kg</td>
-          <td>{{ lf.current_usage }} kg</td>
-          <td>{{ lf.remaining_capacity }} kg</td>
+
           <td>
-            {% with pct=lf.usage_percentage %}
-            <div style="display:flex;align-items:center;gap:8px;">
-              <div style="flex:1;background:#e0e0e0;border-radius:4px;height:6px;overflow:hidden;">
-                <div style="width:{{ pct }}%;height:100%;background:{% if pct >= 85 %}#e53935{% elif pct >= 60 %}#fb8c00{% else %}var(--accent){% endif %};border-radius:4px;"></div>
-              </div>
-              <span style="font-size:.8rem;font-weight:700;color: {% if pct >= 85 %}#e53935{% elif pct >= 60 %}#fb8c00{% else %}var(--green-700){% endif %}">{{ pct }}%</span>
-            </div>
-            {% endwith %}
+            <strong>{{ lf.landfill_name }}</strong>
           </td>
+
+          <td>{{ lf.total_capacity }} kg</td>
+
+          <td>{{ lf.current_usage }} kg</td>
+
+          <td>{{ lf.remaining_capacity }} kg</td>
+
+          <td>{{ lf.usage_percentage }}%</td>
+
+          <td>
+
+            <div class="action-buttons">
+
+              <a href="{% url 'edit_landfill' lf.id %}"
+                 class="btn-action btn-edit">
+
+                Edit
+
+              </a>
+
+              <a href="{% url 'delete_landfill' lf.id %}"
+                 class="btn-action btn-delete"
+                 onclick="return confirm('Delete this landfill?')">
+
+                Delete
+
+              </a>
+
+            </div>
+
+          </td>
+
         </tr>
+
         {% endfor %}
+
       </tbody>
+
     </table>
+
     {% else %}
+
     <div class="empty-state">
+
       <div class="icon">🏗️</div>
+
       No landfills added yet.
+
     </div>
+
     {% endif %}
+
   </div>
 
 </div>
 
+
+
+<!-- ===================================================== -->
+<!-- TAB SCRIPT -->
+<!-- ===================================================== -->
+
 <script>
-(function () {
-  const btns  = document.querySelectorAll('.tab-btn');
-  const panes = document.querySelectorAll('.tab-pane');
+
+(function(){
+
+  const btns =
+    document.querySelectorAll('.tab-btn');
+
+  const panes =
+    document.querySelectorAll('.tab-pane');
 
   btns.forEach(btn => {
+
     btn.addEventListener('click', () => {
+
       const target = btn.dataset.tab;
 
-      btns.forEach(b  => b.classList.remove('active'));
-      panes.forEach(p => p.classList.remove('active'));
+      btns.forEach(b => {
+        b.classList.remove('active');
+      });
+
+      panes.forEach(p => {
+        p.classList.remove('active');
+      });
 
       btn.classList.add('active');
-      document.getElementById('pane-' + target).classList.add('active');
 
-      // preserve active tab on reload via hash
-      history.replaceState(null, '', '#' + target);
+      document
+        .getElementById('pane-' + target)
+        .classList.add('active');
+
+      history.replaceState(
+        null,
+        '',
+        '#' + target
+      );
+
     });
+
   });
 
-  // restore tab from URL hash
-  const hash = location.hash.replace('#', '');
-  if (hash) {
-    const btn = document.querySelector(`.tab-btn[data-tab="${hash}"]`);
-    if (btn) btn.click();
+  const hash =
+    location.hash.replace('#', '');
+
+  if(hash){
+
+    const btn =
+      document.querySelector(
+        `.tab-btn[data-tab="${hash}"]`
+      );
+
+    if(btn){
+      btn.click();
+    }
+
   }
+
 })();
+
 </script>
 
 {% endblock %}

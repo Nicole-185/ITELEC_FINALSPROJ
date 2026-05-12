@@ -195,3 +195,22 @@ class Landfill(models.Model):
     def __str__(self):
         return f"{self.landfill_name} ({self.usage_percentage}% used)"
 
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+
+        super().save(*args, **kwargs)
+
+        # ONLY ADD WHEN NEW RECORD IS CREATED
+        if is_new:
+            landfill = Landfill.objects.first()  # OR choose logic
+
+            if landfill:
+                landfill.current_usage = f"('current_usage') + (self.waste_volume or 0)"
+                landfill.save()
+    
+    def delete(self, *args, **kwargs):
+        if self.landfill:
+            self.landfill.current_usage = f"('current_usage') - (self.waste_volume or 0)"
+            self.landfill.save()
+
+        super().delete(*args, **kwargs)

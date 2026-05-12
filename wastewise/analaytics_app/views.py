@@ -19,7 +19,354 @@ import numpy as np
 from .models import WasteCollection, WasteType, Barangay, Landfill
 from .forms import BarangayForm, WasteTypeForm, WasteCollectionForm, LandfillForm
 
+from django.shortcuts import render, redirect
+from django.contrib.auth import authenticate, login, logout
+from django.contrib.auth.decorators import login_required
+from django.contrib import messages
+from .forms import LoginForm, RegisterForm
 
+
+def login_view(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')  # change to your home url name
+
+    form = LoginForm(data=request.POST or None)
+
+    if request.method == 'POST':
+        if form.is_valid():
+            user = form.get_user()
+            login(request, user)
+            messages.success(request, f"Welcome back, {user.first_name or user.username}!")
+            next_url = request.GET.get('next', 'dashboard')
+            return redirect(next_url)
+        else:
+            messages.error(request, "Invalid username or password.")
+
+    return render(request, 'login.html', {'form': form})
+
+
+def register_view(request):
+    if request.user.is_authenticated:
+        return redirect('dashboard')
+
+    form = RegisterForm(request.POST or None)
+
+    if request.method == 'POST':
+        if form.is_valid():
+            user = form.save()
+            login(request, user)
+            messages.success(request, f"Account created! Welcome, {user.first_name or user.username}.")
+            return redirect('dashboard')
+        else:
+            messages.error(request, "Please fix the errors below.")
+
+    return render(request, 'register.html', {'form': form})
+
+
+@login_required
+def logout_view(request):
+    name = request.user.first_name or request.user.username
+    logout(request)
+    messages.info(request, f"You've been logged out, {name}. See you soon!")
+    return redirect('login')
+
+# views.py
+
+import pandas as pd
+
+from django.shortcuts import render, redirect, get_object_or_404
+from django.contrib import messages
+
+from .models import (
+    Barangay,
+    WasteType,
+    WasteCollection,
+    Landfill
+)
+
+from .forms import (
+    BarangayForm,
+    WasteTypeForm,
+    WasteCollectionForm,
+    LandfillForm
+)
+
+
+def add_data(request):
+
+    # =========================
+    # FORMS
+    # =========================
+
+    barangay_form = BarangayForm()
+    waste_type_form = WasteTypeForm()
+    collection_form = WasteCollectionForm()
+    landfill_form = LandfillForm()
+
+    # =========================
+    # SAVE FORMS
+    # =========================
+
+    if request.method == "POST":
+
+        form_type = request.POST.get("form_type")
+
+        # -------------------------
+        # BARANGAY
+        # -------------------------
+        if form_type == "barangay":
+
+            barangay_form = BarangayForm(request.POST)
+
+            if barangay_form.is_valid():
+                barangay_form.save()
+                messages.success(request, "Barangay added successfully.")
+                return redirect("add_data")
+
+        # -------------------------
+        # WASTE TYPE
+        # -------------------------
+        elif form_type == "waste_type":
+
+            waste_type_form = WasteTypeForm(request.POST)
+
+            if waste_type_form.is_valid():
+                waste_type_form.save()
+                messages.success(request, "Waste type added successfully.")
+                return redirect("add_data")
+
+        # -------------------------
+        # COLLECTION
+        # -------------------------
+        elif form_type == "collection":
+
+            collection_form = WasteCollectionForm(request.POST)
+
+            if collection_form.is_valid():
+                collection_form.save()
+                messages.success(request, "Collection record added.")
+                return redirect("add_data")
+
+        # -------------------------
+        # LANDFILL
+        # -------------------------
+        elif form_type == "landfill":
+
+            landfill_form = LandfillForm(request.POST)
+
+            if landfill_form.is_valid():
+                landfill_form.save()
+                messages.success(request, "Landfill added successfully.")
+                return redirect("add_data")
+
+        # =========================
+        # IMPORT EXCEL
+        # =========================
+
+        elif form_type == "import_excel":
+
+            excel_file = request.FILES.get("excel_file")
+
+            if excel_file:
+
+                try:
+
+                    df = pd.read_excel(excel_file)
+
+                    for _, row in df.iterrows():
+
+                        barangay, _ = Barangay.objects.get_or_create(
+                            barangay_name=row["barangay"]
+                        )
+
+                        waste_type, _ = WasteType.objects.get_or_create(
+                            waste_name=row["waste_type"],
+                            defaults={
+                                "category": row["category"]
+                            }
+                        )
+
+                        WasteCollection.objects.create(
+                            barangay=barangay,
+                            waste_type=waste_type,
+                            waste_volume=row["waste_volume"],
+                            unit=row["unit"],
+                            weather_condition=row["weather_condition"],
+                            collection_date=row["collection_date"]
+                        )
+
+                    messages.success(
+                        request,
+                        "Excel data imported successfully."
+                    )
+
+                except Exception as e:
+
+                    messages.error(
+                        request,
+                        f"Import failed: {str(e)}"
+                    )
+
+                return redirect("add_data")
+
+    # =========================
+    # CONTEXT
+    # =========================
+
+    context = {
+
+        "barangay_form": barangay_form,
+        "waste_type_form": waste_type_form,
+        "collection_form": collection_form,
+        "landfill_form": landfill_form,
+
+        "barangays": Barangay.objects.all(),
+        "waste_types": WasteType.objects.all(),
+        "collections": WasteCollection.objects.all().order_by("-collection_date"),
+        "landfills": Landfill.objects.all()
+
+    }
+
+    return render(request, "add_data.html", context)
+
+
+# ==========================================
+# DELETE FUNCTIONS
+# ==========================================
+
+def delete_barangay(request, pk):
+
+    barangay = get_object_or_404(Barangay, pk=pk)
+    barangay.delete()
+
+    messages.success(request, "Barangay deleted.")
+    return redirect("add_data")
+
+
+def delete_waste_type(request, pk):
+
+    waste_type = get_object_or_404(WasteType, pk=pk)
+    waste_type.delete()
+
+    messages.success(request, "Waste type deleted.")
+    return redirect("add_data")
+
+
+def delete_collection(request, pk):
+
+    collection = get_object_or_404(WasteCollection, pk=pk)
+    collection.delete()
+
+    messages.success(request, "Collection deleted.")
+    return redirect("add_data")
+
+
+def delete_landfill(request, pk):
+
+    landfill = get_object_or_404(Landfill, pk=pk)
+    landfill.delete()
+
+    messages.success(request, "Landfill deleted.")
+    return redirect("add_data")
+
+
+# ==========================================
+# EDIT FUNCTIONS
+# ==========================================
+
+def edit_barangay(request, pk):
+
+    barangay = get_object_or_404(Barangay, pk=pk)
+
+    if request.method == "POST":
+
+        form = BarangayForm(request.POST, instance=barangay)
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(request, "Barangay updated.")
+            return redirect("add_data")
+
+    else:
+        form = BarangayForm(instance=barangay)
+
+    return render(request, "edit_barangay.html", {
+        "form": form
+    })
+
+
+def edit_waste_type(request, pk):
+
+    waste_type = get_object_or_404(WasteType, pk=pk)
+
+    if request.method == "POST":
+
+        form = WasteTypeForm(request.POST, instance=waste_type)
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(request, "Waste type updated.")
+            return redirect("add_data")
+
+    else:
+        form = WasteTypeForm(instance=waste_type)
+
+    return render(request, "edit_waste_type.html", {
+        "form": form
+    })
+
+
+def edit_collection(request, pk):
+
+    collection = get_object_or_404(WasteCollection, pk=pk)
+
+    if request.method == "POST":
+
+        form = WasteCollectionForm(
+            request.POST,
+            instance=collection
+        )
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(request, "Collection updated.")
+            return redirect("add_data")
+
+    else:
+        form = WasteCollectionForm(instance=collection)
+
+    return render(request, "edit_collection.html", {
+        "form": form
+    })
+
+
+def edit_landfill(request, pk):
+
+    landfill = get_object_or_404(Landfill, pk=pk)
+
+    if request.method == "POST":
+
+        form = LandfillForm(
+            request.POST,
+            instance=landfill
+        )
+
+        if form.is_valid():
+            form.save()
+
+            messages.success(request, "Landfill updated.")
+            return redirect("add_data")
+
+    else:
+        form = LandfillForm(instance=landfill)
+
+    return render(request, "edit_landfill.html", {
+        "form": form
+    })
+    
 # ─────────────────────────────────────────────
 # REPORT
 # ─────────────────────────────────────────────
@@ -253,7 +600,7 @@ def build_cover(elements, styles, date_range):
 # ─────────────────────────────────────────────────────────────
 # MAIN VIEW
 # ─────────────────────────────────────────────────────────────
-
+@login_required(login_url='login')
 def generate_report(request):
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = (
@@ -594,46 +941,464 @@ def generate_report(request):
 # ADD DATA
 # ─────────────────────────────────────────────
 
+import pandas as pd
+
+from django.shortcuts import (
+    render,
+    redirect,
+    get_object_or_404
+)
+
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+
+from .models import (
+    Barangay,
+    WasteType,
+    WasteCollection,
+    Landfill
+)
+
+from .forms import (
+    BarangayForm,
+    WasteTypeForm,
+    WasteCollectionForm,
+    LandfillForm
+)
+
+
+@login_required(login_url='login')
 def add_data(request):
+
+    # =========================================
+    # DEFAULT FORMS
+    # =========================================
+
     barangay_form = BarangayForm()
     waste_type_form = WasteTypeForm()
     collection_form = WasteCollectionForm()
     landfill_form = LandfillForm()
 
-    if request.method == 'POST':
-        form_type = request.POST.get('form_type')
-        form_map = {
-            'barangay': BarangayForm,
-            'waste_type': WasteTypeForm,
-            'collection': WasteCollectionForm,
-            'landfill': LandfillForm,
-        }
-        FormClass = form_map.get(form_type)
-        if FormClass:
-            form = FormClass(request.POST)
-            if form.is_valid():
-                form.save()
-                return redirect('add_data')
+    # =========================================
+    # HANDLE POST REQUESTS
+    # =========================================
 
-    context = {
-        'barangay_form': barangay_form,
-        'waste_type_form': waste_type_form,
-        'collection_form': collection_form,
-        'landfill_form': landfill_form,
-        'barangays': Paginator(Barangay.objects.all(), 5).get_page(request.GET.get('barangay_page')),
-        'waste_types': Paginator(WasteType.objects.all(), 5).get_page(request.GET.get('waste_type_page')),
-        'collections': Paginator(
-            WasteCollection.objects.select_related('barangay', 'waste_type').order_by('-collection_date'), 10
-        ).get_page(request.GET.get('collection_page')),
-        'landfills': Paginator(Landfill.objects.all(), 5).get_page(request.GET.get('landfill_page')),
+    if request.method == "POST":
+
+        form_type = request.POST.get("form_type")
+
+        # =====================================
+        # ADD BARANGAY
+        # =====================================
+
+        if form_type == "barangay":
+
+            barangay_form = BarangayForm(request.POST)
+
+            if barangay_form.is_valid():
+
+                barangay_form.save()
+
+                messages.success(
+                    request,
+                    "Barangay added successfully."
+                )
+
+                return redirect("add_data")
+
+        # =====================================
+        # ADD WASTE TYPE
+        # =====================================
+
+        elif form_type == "waste_type":
+
+            waste_type_form = WasteTypeForm(request.POST)
+
+            if waste_type_form.is_valid():
+
+                waste_type_form.save()
+
+                messages.success(
+                    request,
+                    "Waste type added successfully."
+                )
+
+                return redirect("add_data")
+
+        # =====================================
+        # ADD COLLECTION
+        # =====================================
+
+        elif form_type == "collection":
+
+            collection_form = WasteCollectionForm(request.POST)
+
+            if collection_form.is_valid():
+
+                collection_form.save()
+
+                messages.success(
+                    request,
+                    "Collection record added."
+                )
+
+                return redirect("add_data")
+
+        # =====================================
+        # ADD LANDFILL
+        # =====================================
+
+        elif form_type == "landfill":
+
+            landfill_form = LandfillForm(request.POST)
+
+            if landfill_form.is_valid():
+
+                landfill_form.save()
+
+                messages.success(
+                    request,
+                    "Landfill added successfully."
+                )
+
+                return redirect("add_data")
+
+        # =====================================
+        # IMPORT EXCEL
+        # =====================================
+
+        elif form_type == "excel_import":
+
+            excel_file = request.FILES.get("excel_file")
+
+            if not excel_file:
+                messages.error(request, "No file uploaded")
+                return redirect("add_data")
+
+            try:
+                df = pd.read_excel(excel_file)
+
+                df.columns = (
+                    df.columns
+                    .str.strip()
+                    .str.lower()
+                    .str.replace(" ", "_")
+                )
+
+                for _, row in df.iterrows():
+
+                    if pd.isna(row.get("barangay")) or pd.isna(row.get("waste_name")):
+                        continue
+
+                    barangay, _ = Barangay.objects.get_or_create(
+                        barangay_name=str(row["barangay"]).strip()
+                    )
+
+                    waste_type, _ = WasteType.objects.get_or_create(
+                        waste_name=str(row["waste_name"]).strip(),
+                        defaults={"category": row.get("category", "unknown")}
+                    )
+
+                    collection_date = pd.to_datetime(
+                        row.get("collection_date"),
+                        errors="coerce"
+                    )
+
+                    if pd.isna(collection_date):
+                        continue
+                    
+                    if pd.isna(row.get("landfill_name")):
+                        continue
+
+                    Landfill.objects.update_or_create(
+                        landfill_name=str(row["landfill_name"]).strip(),
+                        defaults={
+                            "total_capacity": float(row.get("total_capacity") or 0),
+                            "current_usage": float(row.get("current_usage") or 0),
+                        }
+                    )
+                    WasteCollection.objects.create(
+                        barangay=barangay,
+                        waste_type=waste_type,
+                        collection_date=collection_date.date(),
+                        waste_volume=float(row.get("waste_volume") or 0),
+                        unit=row.get("unit", "kg"),
+                        weather_condition=row.get("weather_condition", "unknown"),
+                    )
+
+                messages.success(request, "Excel imported successfully!")
+
+            except Exception as e:
+                import traceback
+                print(traceback.format_exc())
+                messages.error(request, f"Import failed: {e}")
+
+            return redirect("add_data")
+    # =========================================
+    # CONTEXT
+    # =========================================
+
+    context  = {
+
+        "barangay_form": barangay_form,
+        "waste_type_form": waste_type_form,
+        "collection_form": collection_form,
+        "landfill_form": landfill_form,
+
+        "barangays": Barangay.objects.all(),
+
+        "waste_types": WasteType.objects.all(),
+
+        "collections": WasteCollection.objects.select_related(
+            "barangay",
+            "waste_type"
+        ).order_by("-collection_date"),
+
+        "landfills": Landfill.objects.all(),
     }
-    return render(request, 'add_data.html', context)
 
+    return render(request, "add_data.html", context)
+
+
+# ─────────────────────────────────────────────
+# DELETE FUNCTIONS
+# ─────────────────────────────────────────────
+
+@login_required(login_url='login')
+def delete_barangay(request, pk):
+
+    barangay = get_object_or_404(
+        Barangay,
+        pk=pk
+    )
+
+    barangay.delete()
+
+    messages.success(
+        request,
+        "Barangay deleted successfully."
+    )
+
+    return redirect("add_data")
+
+
+@login_required(login_url='login')
+def delete_waste_type(request, pk):
+
+    waste_type = get_object_or_404(
+        WasteType,
+        pk=pk
+    )
+
+    waste_type.delete()
+
+    messages.success(
+        request,
+        "Waste type deleted successfully."
+    )
+
+    return redirect("add_data")
+
+
+@login_required(login_url='login')
+def delete_collection(request, pk):
+
+    collection = get_object_or_404(
+        WasteCollection,
+        pk=pk
+    )
+
+    collection.delete()
+
+    messages.success(
+        request,
+        "Collection deleted successfully."
+    )
+
+    return redirect("add_data")
+
+
+@login_required(login_url='login')
+def delete_landfill(request, pk):
+
+    landfill = get_object_or_404(
+        Landfill,
+        pk=pk
+    )
+
+    landfill.delete()
+
+    messages.success(
+        request,
+        "Landfill deleted successfully."
+    )
+
+    return redirect("add_data")
+
+
+# ─────────────────────────────────────────────
+# EDIT FUNCTIONS
+# ─────────────────────────────────────────────
+
+@login_required(login_url='login')
+def edit_barangay(request, pk):
+
+    barangay = get_object_or_404(
+        Barangay,
+        pk=pk
+    )
+
+    if request.method == "POST":
+
+        form = BarangayForm(
+            request.POST,
+            instance=barangay
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                "Barangay updated successfully."
+            )
+
+            return redirect("add_data")
+
+    else:
+
+        form = BarangayForm(instance=barangay)
+
+    return render(
+        request,
+        "edit_barangay.html",
+        {
+            "form": form
+        }
+    )
+
+
+@login_required(login_url='login')
+def edit_waste_type(request, pk):
+
+    waste_type = get_object_or_404(
+        WasteType,
+        pk=pk
+    )
+
+    if request.method == "POST":
+
+        form = WasteTypeForm(
+            request.POST,
+            instance=waste_type
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                "Waste type updated successfully."
+            )
+
+            return redirect("add_data")
+
+    else:
+
+        form = WasteTypeForm(instance=waste_type)
+
+    return render(
+        request,
+        "edit_waste_type.html",
+        {
+            "form": form
+        }
+    )
+
+
+@login_required(login_url='login')
+def edit_collection(request, pk):
+
+    collection = get_object_or_404(
+        WasteCollection,
+        pk=pk
+    )
+
+    if request.method == "POST":
+
+        form = WasteCollectionForm(
+            request.POST,
+            instance=collection
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                "Collection updated successfully."
+            )
+
+            return redirect("add_data")
+
+    else:
+
+        form = WasteCollectionForm(instance=collection)
+
+    return render(
+        request,
+        "edit_collection.html",
+        {
+            "form": form
+        }
+    )
+
+
+@login_required(login_url='login')
+def edit_landfill(request, pk):
+
+    landfill = get_object_or_404(
+        Landfill,
+        pk=pk
+    )
+
+    if request.method == "POST":
+
+        form = LandfillForm(
+            request.POST,
+            instance=landfill
+        )
+
+        if form.is_valid():
+
+            form.save()
+
+            messages.success(
+                request,
+                "Landfill updated successfully."
+            )
+
+            return redirect("add_data")
+
+    else:
+
+        form = LandfillForm(instance=landfill)
+
+    return render(
+        request,
+        "edit_landfill.html",
+        {
+            "form": form
+        }
+    )
 
 # ─────────────────────────────────────────────
 # PAGE VIEWS
 # ─────────────────────────────────────────────
-
+@login_required(login_url='login')
 def dashboard(request):
     total_waste_today = WasteCollection.objects.filter(
         collection_date=date.today()
@@ -654,15 +1419,15 @@ def dashboard(request):
     }
     return render(request, 'dashboard.html', context)
 
-
+@login_required(login_url='login')
 def descriptive_page(request):
     return render(request, 'descriptive.html')
 
-
+@login_required(login_url='login')
 def trend_page(request):
     return render(request, 'trend.html')
 
-
+@login_required(login_url='login')
 def forecast_page(request):
     return render(request, 'forecast.html')
 
@@ -671,6 +1436,7 @@ def forecast_page(request):
 # APIS
 # ─────────────────────────────────────────────
 
+@login_required(login_url='login')
 @api_view(['GET'])
 def descriptive_api(request):
     barangays = Barangay.objects.annotate(
@@ -713,7 +1479,7 @@ def descriptive_api(request):
         'growth_rate': round(growth_rate, 2),
     })
 
-
+@login_required(login_url='login')
 @api_view(['GET'])
 def trend_api(request):
     data = WasteCollection.objects.extra(
@@ -735,7 +1501,7 @@ def trend_api(request):
         'growth_rate': round(growth, 2),
     })
 
-
+@login_required(login_url='login')
 @api_view(['GET'])
 def forecast_api(request):
     data = list(

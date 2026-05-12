@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign In — WasteWise</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --g950: #0a1f12;
+  --g900: #1b4332;
+  --g800: #1e5539;
+  --g700: #2d6a4f;
+  --g500: #40916c;
+  --g300: #74c69d;
+  --g100: #d8f3dc;
+  --g50:  #f0faf2;
+  --accent: #95d5b2;
+  --warm:   #f4a261;
+  --text:   #0d2016;
+  --muted:  #4a7060;
+  --border: rgba(64,145,108,.2);
+  --card-bg: rgba(255,255,255,.72);
+  --shadow: 0 32px 80px rgba(10,31,18,.18);
+}
+
+html, body {
+  height: 100%;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--g950);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ── BACKGROUND ── */
+.bg {
+  position: fixed; inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 10% 90%, rgba(45,106,79,.55) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 80% at 90% 10%, rgba(64,145,108,.35) 0%, transparent 55%),
+    radial-gradient(ellipse 100% 100% at 50% 50%, #0d2a18 0%, #0a1a10 100%);
+  z-index: 0;
+}
+
+/* floating orbs */
+.orb {
+  position: fixed;
+  border-radius: 50%;
+  filter: blur(80px);
+  opacity: .18;
+  animation: drift 12s ease-in-out infinite alternate;
+  pointer-events: none;
+  z-index: 0;
+}
+.orb-1 { width: 500px; height: 500px; background: var(--g500); top: -120px; left: -100px; animation-duration: 14s; }
+.orb-2 { width: 350px; height: 350px; background: var(--g300); bottom: -80px; right: -60px; animation-duration: 10s; animation-delay: -4s; }
+.orb-3 { width: 200px; height: 200px; background: var(--warm); top: 40%; right: 20%; animation-duration: 16s; animation-delay: -8s; opacity: .1; }
+
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to   { transform: translate(40px, -30px) scale(1.08); }
+}
+
+/* ── LAYOUT ── */
+.page {
+  position: relative; z-index: 1;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+/* ── CARD ── */
+.card {
+  width: 100%;
+  max-width: 420px;
+  background: var(--card-bg);
+  backdrop-filter: blur(24px) saturate(160%);
+  -webkit-backdrop-filter: blur(24px) saturate(160%);
+  border: 1px solid rgba(148,213,178,.25);
+  border-radius: 24px;
+  padding: 44px 40px 40px;
+  box-shadow: var(--shadow), 0 0 0 1px rgba(255,255,255,.06) inset;
+  animation: rise .55s cubic-bezier(.22,1,.36,1) both;
+}
+
+@keyframes rise {
+  from { opacity:0; transform: translateY(28px) scale(.97); }
+  to   { opacity:1; transform: none; }
+}
+
+/* ── BRAND ── */
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 32px;
+}
+.brand-icon {
+  width: 40px; height: 40px;
+  background: linear-gradient(135deg, var(--g500), var(--g300));
+  border-radius: 10px;
+  display: grid; place-items: center;
+  font-size: 20px;
+  box-shadow: 0 4px 14px rgba(64,145,108,.4);
+  flex-shrink: 0;
+}
+.brand-name {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.35rem;
+  color: var(--g900);
+  letter-spacing: -.01em;
+}
+.brand-name span { color: var(--g500); }
+
+/* ── HEADING ── */
+.card-title {
+  font-family: 'DM Serif Display', serif;
+  font-size: 1.7rem;
+  color: var(--g900);
+  line-height: 1.15;
+  margin-bottom: 4px;
+}
+.card-sub {
+  font-size: .875rem;
+  color: var(--muted);
+  margin-bottom: 28px;
+}
+
+/* ── FORM ── */
+.field {
+  margin-bottom: 18px;
+}
+.field label {
+  display: block;
+  font-size: .75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.field input,
+.field select {
+  width: 100%;
+  padding: 11px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: .95rem;
+  color: var(--text);
+  background: rgba(255,255,255,.85);
+  outline: none;
+  transition: border-color .18s, box-shadow .18s, background .18s;
+}
+.field input:focus,
+.field select:focus {
+  border-color: var(--g500);
+  box-shadow: 0 0 0 3.5px rgba(64,145,108,.18);
+  background: #fff;
+}
+.field input::placeholder { color: #9ab5a5; }
+
+/* password toggle */
+.pw-wrap { position: relative; }
+.pw-toggle {
+  position: absolute; right: 12px; top: 50%;
+  transform: translateY(-50%);
+  background: none; border: none; cursor: pointer;
+  color: var(--muted); font-size: 16px;
+  padding: 4px;
+  line-height: 1;
+}
+
+/* ── ERROR ── */
+.error-list {
+  background: #fff0f0;
+  border: 1px solid #ffb3b3;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin-bottom: 16px;
+  font-size: .84rem;
+  color: #c0392b;
+  list-style: none;
+}
+.error-list li::before { content: '⚠ '; }
+
+/* ── MESSAGES ── */
+.msg {
+  border-radius: 8px;
+  padding: 10px 14px;
+  font-size: .875rem;
+  margin-bottom: 16px;
+}
+.msg-error { background: #fff0f0; border: 1px solid #ffb3b3; color: #c0392b; }
+.msg-success { background: #f0fff4; border: 1px solid #9ae6b4; color: #276749; }
+.msg-info    { background: #eff6ff; border: 1px solid #93c5fd; color: #1e40af; }
+
+/* ── BUTTON ── */
+.btn-primary {
+  width: 100%;
+  padding: 13px;
+  background: linear-gradient(135deg, var(--g700) 0%, var(--g500) 100%);
+  color: #fff;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 6px;
+  box-shadow: 0 4px 18px rgba(45,106,79,.35);
+  transition: transform .15s, box-shadow .15s, filter .15s;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.btn-primary:hover  { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 7px 24px rgba(45,106,79,.4); }
+.btn-primary:active { transform: translateY(0); filter: brightness(.96); }
+
+/* ── FOOTER LINK ── */
+.card-footer {
+  text-align: center;
+  margin-top: 22px;
+  font-size: .875rem;
+  color: var(--muted);
+}
+.card-footer a {
+  color: var(--g500);
+  font-weight: 600;
+  text-decoration: none;
+  transition: color .15s;
+}
+.card-footer a:hover { color: var(--g700); text-decoration: underline; }
+
+/* ── DIVIDER ── */
+.divider {
+  display: flex; align-items: center; gap: 12px;
+  margin: 22px 0;
+}
+.divider::before, .divider::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+.divider span { font-size: .78rem; color: var(--muted); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<div class="bg"></div>
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<div class="page">
+  <div class="card">
+
+    <!-- Brand -->
+    <div class="brand">
+      <div class="brand-icon">🌿</div>
+      <span class="brand-name">Waste<span>Wise</span></span>
+    </div>
+
+    <h1 class="card-title">Welcome back</h1>
+    <p class="card-sub">Sign in to your account to continue</p>
+
+    <!-- Django messages -->
+    {% if messages %}
+      {% for message in messages %}
+        <div class="msg msg-{{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    {% endif %}
+
+    <form method="POST" novalidate>
+      {% csrf_token %}
+
+      <!-- Non-field errors -->
+      {% if form.non_field_errors %}
+        <ul class="error-list">
+          {% for err in form.non_field_errors %}<li>{{ err }}</li>{% endfor %}
+        </ul>
+      {% endif %}
+
+      <!-- Username -->
+      <div class="field">
+        <label for="{{ form.username.id_for_label }}">Username</label>
+        {{ form.username }}
+        {% if form.username.errors %}
+          <ul class="error-list" style="margin-top:6px;margin-bottom:0">
+            {% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <!-- Password -->
+      <div class="field">
+        <label for="{{ form.password.id_for_label }}">Password</label>
+        <div class="pw-wrap">
+          {{ form.password }}
+          <button type="button" class="pw-toggle" onclick="togglePw(this)" aria-label="Show password">
+            👁
+          </button>
+        </div>
+        {% if form.password.errors %}
+          <ul class="error-list" style="margin-top:6px;margin-bottom:0">
+            {% for e in form.password.errors %}<li>{{ e }}</li>{% endfor %}
+          </ul>
+        {% endif %}
+      </div>
+
+      <button type="submit" class="btn-primary">
+        <span>Sign In</span>
+        <span>→</span>
+      </button>
+    </form>
+
+    <div class="divider"><span>or</span></div>
+
+    <div class="card-footer">
+      Don't have an account? <a href="{% url 'register' %}">Create one</a>
+    </div>
+
+  </div>
+</div>
+
+<script>
+function togglePw(btn) {
+  const input = btn.previousElementSibling;
+  const isHidden = input.type === 'password';
+  input.type = isHidden ? 'text' : 'password';
+  btn.textContent = isHidden ? '🙈' : '👁';
+}
+</script>
+</body>
+</html>

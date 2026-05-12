@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block content %}
+
+<div class="form-card">
+
+  <h4>✏️ Edit Collection</h4>
+
+  <form method="POST">
+    {% csrf_token %}
+    {{ form.as_p }}
+
+    <button type="submit" class="btn-save btn-collection">
+      Update Collection
+    </button>
+  </form>
+
+</div>
+
+{% endblock %}
